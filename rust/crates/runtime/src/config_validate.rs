@@ -146,6 +146,10 @@ const TOP_LEVEL_FIELDS: &[FieldSpec] = &[
         expected: FieldType::String,
     },
     FieldSpec {
+        name: "aliases",
+        expected: FieldType::Object,
+    },
+    FieldSpec {
         name: "model",
         expected: FieldType::String,
     },
@@ -538,6 +542,20 @@ mod tests {
 
     fn test_path() -> PathBuf {
         PathBuf::from("/test/settings.json")
+    }
+
+    #[test]
+    fn accepts_aliases_as_valid_top_level_key() {
+        // given
+        let source = r#"{"model": "opus", "aliases": {"fast": "haiku"}}"#;
+        let parsed = JsonValue::parse(source).expect("valid json");
+        let object = parsed.as_object().expect("object");
+
+        // when
+        let result = validate_config_file(object, source, &test_path());
+
+        // then
+        assert!(result.errors.is_empty(), "aliases should be a known key");
     }
 
     #[test]

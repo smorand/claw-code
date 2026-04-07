@@ -177,6 +177,11 @@ pub fn detect_provider_kind(model: &str) -> ProviderKind {
     if let Some(metadata) = metadata_for_model(model) {
         return metadata.provider;
     }
+    // Model names containing a slash (e.g. "z-ai/glm-5", "openai/gpt-4.1-mini")
+    // are OpenRouter/OpenAI-compatible slugs and should never route to Anthropic.
+    if model.contains('/') {
+        return ProviderKind::OpenAi;
+    }
     if anthropic::has_auth_from_env_or_saved().unwrap_or(false) {
         return ProviderKind::Anthropic;
     }
@@ -349,6 +354,19 @@ mod tests {
         assert_eq!(
             detect_provider_kind("claude-sonnet-4-6"),
             ProviderKind::Anthropic
+        );
+    }
+
+    #[test]
+    fn slash_model_slugs_route_to_openai_compatible() {
+        assert_eq!(detect_provider_kind("z-ai/glm-5"), ProviderKind::OpenAi);
+        assert_eq!(
+            detect_provider_kind("openai/gpt-4.1-mini"),
+            ProviderKind::OpenAi
+        );
+        assert_eq!(
+            detect_provider_kind("meta-llama/llama-4-maverick"),
+            ProviderKind::OpenAi
         );
     }
 
